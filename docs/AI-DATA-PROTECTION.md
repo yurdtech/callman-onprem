@@ -5,20 +5,21 @@ administrator controls. Settings are under **Admin panel → AI Settings → AI
 data protection**; which AI source each feature may use is in
 [AI-POLICY.md](AI-POLICY.md).
 
-**Defaults.** Until an administrator changes something here, Callman behaves
-as it did before these settings existed: AI Testing masks, every other AI
-feature sends data as it is, every AI source and provider is allowed, model
-servers on the company network count as trusted, AI is allowed when the policy
-can't be read, and AI Testing keeps its original screenshots for 90 days.
-Every restriction below is a switch the administrator turns on; nobody
-notices a difference until then.
+**Defaults.** Until an administrator changes something here, AI Testing
+masks, every other AI feature sends data as it is, every AI source and
+provider is allowed, and AI Testing keeps its original screenshots for 90
+days — as before these settings existed. Two defaults are the safer choice
+instead: only the model servers you list are trusted with unmasked data (not
+every server on the company network, nor a model on the tester's own
+computer), and on-prem AI stops while the desktop app can't read the policy.
+Every other restriction below is a switch the administrator turns on.
 
 | Setting | Default | On |
 |---|---|---|
 | Mask personal data in every AI feature | off (AI Testing only) | [Masking](#masking) in every feature, on the server and the desktop, and in what the MCP server returns |
-| Trust every model server on the company network | on | Off: only listed [trusted model servers](#trusted-model-servers) see data unmasked |
+| Trust every model server on the company network | off | On: any server on a private address — and a model on the tester's own computer — sees data unmasked, listed or not (see [trusted model servers](#trusted-model-servers)) |
 | Personal AI keys may use their own server address | on | Off: personal keys only reach their provider's public API |
-| Refuse AI when the policy can't be read | off | AI stops while the policy can't be read |
+| Refuse AI when the policy can't be read | on (on-prem) | Off: while the policy can't be read the app goes on with Callman's defaults |
 | Keep only the masked copy of screenshots | off | [AI Testing files](#ai-testing-files-on-testers-computers) keep the masked copy only |
 | Allowed AI providers, accounts on the computer | all | Only the providers / sources you tick |
 
@@ -136,19 +137,47 @@ admin's choice per source. See
 
 ## Trusted model servers
 
-A model the tester runs on their own computer (Ollama on `localhost`) sees
-data unmasked: nothing leaves the computer. **Trust every model server on the
-company network** (on by default, as before) also trusts any private address
-(`10.x`, `192.168.x`, `172.16–31.x`), `.local`, `.lan`, `.internal` and bare
-hostnames. Such a server can forward requests to a cloud service: turn it off,
-and only the servers listed under **Trusted model servers** — one host or
-`host:port` per line (`llm.bank.internal:11434`, `10.20.0.15`) — see data
-unmasked. This applies to Ollama and OpenAI-compatible servers on the
+Only the servers listed under **Trusted model servers** — one host or
+`host:port` per line (`llm.corp.internal:11434`, `10.20.0.15`) — see data
+unmasked. That includes a model the tester runs on their own computer (Ollama
+on `localhost`): a program listening on `localhost` can be a proxy that
+forwards to a cloud service, so list `localhost:11434` to trust a local
+Ollama. **Trust every model server on the company network** (off by default)
+trusts, listed or not, this computer and any private address (`10.x`,
+`192.168.x`, `172.16–31.x`), `.local`, `.lan`, `.internal` and bare
+hostnames — such a server can forward requests to a cloud service too. This applies to Ollama and OpenAI-compatible servers on the
 desktop, and to an OpenAI-compatible AI connection or company key on the
 Callman server. A cloud provider (OpenAI, Anthropic, Google, DeepSeek) and an
 Ollama `-cloud` model are never trusted. On the Callman server `localhost` is
 not trusted on its own: a model server next to the backend is often a proxy to
 a cloud provider.
+
+## Using your own model server
+
+Callman can work with a model your company runs instead of a cloud
+provider — any server that speaks the OpenAI chat API (vLLM, LiteLLM, a
+company AI gateway, Ollama's `/v1`) or Ollama itself.
+
+| Where the model is called from | How to connect it |
+|---|---|
+| The Callman server (Request AI, the assistants, AI Testing on a server source, the scenario AI node) | **AI → Company AI** with provider **OpenAI-compatible server**, or an AI connection for chosen groups under **AI → Group connections**: the server's base URL with `/v1` and the model name, a key if the server wants one. The server reaches it through `AI_PROXY_URL` / `AI_NO_PROXY` like any provider ([ENVIRONMENT.md](ENVIRONMENT.md)). |
+| The desktop app (models people run themselves, AI Testing on the computer) | Each tester's **Settings → AI → On this computer → Ollama → Address** points at the shared Ollama (`http://ollama.corp.internal:11434`), or their own. |
+
+Then, in the admin panel:
+
+1. **Model access → Trusted model servers**: add the server's `host:port`, so
+   it sees data unmasked (otherwise it is masked like a cloud model).
+2. **Model access → Time limit for one AI call**: a model on your own
+   hardware may need minutes for a long answer (a whole scenario). Unset,
+   Callman stops waiting after 150 s on the server and 120 s on a computer.
+3. **Model access → Allowed AI providers**: leave **OpenAI-compatible server**
+   / **Ollama** ticked, and untick the cloud providers you don't want.
+
+Examples of base URLs: vLLM `http://llm.corp.internal:8000/v1`, LiteLLM
+`http://litellm.corp.internal:4000/v1`, Ollama through its OpenAI API
+`http://ollama.corp.internal:11434/v1`. A server that is busy answers
+"too many requests" (429): Callman waits as it asks and tries again (up to 3
+times on the server, 4 on a computer) within the time limit.
 
 ## Providers
 

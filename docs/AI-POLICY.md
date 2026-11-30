@@ -25,7 +25,7 @@ Admin panel → **AI Settings** → **AI policy**.
 | Workspace assistant | the same |
 | Diagram assistant | the same |
 | AI Testing (writing scenarios and runs) | All five: AI connections, company key, personal keys, accounts on the computer, self-run models |
-| Scenario AI node | AI connections (wherever the scenario runs: on the server, or from the desktop app) |
+| Scenario AI node, and an AI assistant test's **Suggest improvements** | AI connections (wherever the scenario runs: on the server, or from the desktop app) |
 
 A box you untick takes that source away from that feature for everyone:
 
@@ -72,6 +72,10 @@ provider hosts at your proxy as well ([NETWORK.md](NETWORK.md)).
 - The scenario **AI node** uses the AI connection the step names. Untick
   **Scenario AI node → AI connections** to stop AI nodes everywhere: the step
   fails with `AI_SOURCE_NOT_ALLOWED` and nothing is sent.
+- An AI assistant test's **Suggest improvements** sends up to 40 failed cases
+  (question, answer, failed checks) to the AI connection the tester picks. It
+  follows the same **Scenario AI node** row, the provider allowlist and the
+  AI budget, and a refused call is in the AI audit with its reason.
 - **When the policy can't be read** (the database is unreachable), the server
   refuses every AI source (`503 AI_POLICY_UNAVAILABLE`) while **Refuse AI when
   the policy can't be read** is on (off by default; AI Settings → AI data

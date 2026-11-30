@@ -263,7 +263,7 @@ compose file, or your backend runs on another host, you MUST set it in `.env`.
 | `WORKER_HEAP_HIGH_WATERMARK` | `0.85` | Above this fraction of the heap cap the worker pauses picking up new jobs for a few seconds (nothing fails). |
 | `SCRIPT_WORKER_POOL_SIZE` | `2` | Warm script threads per worker; every scenario script runs there, off the worker's event loop, capped at `SCRIPT_WORKER_HEAP_MB` (128) each. |
 | `SCENARIO_MAX_RESPONSE_BYTES` | `10485760` | Largest HTTP response a request node buffers; bigger responses fail the node. |
-| `SCENARIO_REPORT_RETENTION_DAYS` | `0` (keep forever) | Auto-delete scenario run reports older than this. Applied by the `migrate` step on every start; `0` never deletes. `UITEST_RESULT_RETENTION_DAYS` and `NOTIFICATION_RETENTION_DAYS` work the same way. |
+| `SCENARIO_REPORT_RETENTION_DAYS` | `0` (keep forever) | Auto-delete scenario run reports older than this. Applied by the `migrate` step on every start; `0` never deletes. `UITEST_RESULT_RETENTION_DAYS` and `NOTIFICATION_RETENTION_DAYS` work the same way. All windows: [Data retention](#data-retention--every-window-in-one-table). |
 | `AUDIT_LOG_ENABLED` | `true` | Records the workspace event history (`workspace_events`): who created, changed or deleted what, and when. Read in the app under **Workspace settings → Activity** by any workspace member, and platform-wide in the admin panel's **Activity Log**. Accepts `true/false`, `1/0`, `yes/no`, `on/off`; anything else fails at startup rather than being guessed. Turning it off stops the recording — the product keeps working and the Activity tab simply shows nothing. |
 | `WORKSPACE_EVENT_RETENTION_DAYS` | `0` (keep forever) | Auto-delete workspace event rows older than this. Applied by the `migrate` step on every start; `0` never deletes, which is the documented default for the audit trail. Set a window only if your retention policy requires one — the trail is append-only otherwise, and this TTL is the only thing in the system that removes a row from it. |
 | `SCHEDULE_MONITOR_CACHE_TTL_SECONDS` | `20` | How long the desktop's **Scheduled runs** view caches a page of results, per user and per filter set. Every open view polls, so this is what keeps N desktops from becoming N cross-collection aggregations per tick. `0` disables the cache — useful only while investigating staleness. |
@@ -283,6 +283,31 @@ compose file, or your backend runs on another host, you MUST set it in `.env`.
 | `CALLMAN_RELEASE_REMINDERS_ENABLED` | `true` | Release-calendar **in-app reminders** to desktop users, delivered by the backend worker from the admin panel's Release Calendar. This is a process-level kill switch only — the admin-facing on/off switch and the reminder rules live in the admin panel (Release Calendar → Notifications, channel "In-app (desktop users)"). Desktop users also see the calendar itself (profile menu → Release calendar). |
 | `WORKER_HEALTH_PORT` | `9090` | Port the worker serves its own health probes on, inside its container. Not published to the host; change only on a port conflict. |
 | `MONGODB_BACKUP_DIR` | `/backups` | Where the pre-migration `mongodump` is written (a volume is mounted here — leave as-is). See [BACKUP.md](BACKUP.md). |
+
+### Data retention — every window in one table
+
+What Callman keeps, for how long by default, and where to change it. Nothing
+is deleted unless a window below says so. Windows set in the admin panel take
+effect at the worker's next daily cleanup (and a few minutes after a worker
+starts); env windows are applied by the `migrate` step on every start or
+upgrade (Helm: the `retention.*` values, rendered into the shared env so the
+migrate Job sees them).
+
+| Data | Default | Where to change it |
+|---|---|---|
+| Request history (each user's executed requests) | the latest 1 000 per user and workspace; no age limit | Admin panel → **History → Retention** (days, super admins); count cap `REQUEST_HISTORY_MAX_ITEMS_PER_USER` |
+| Pipeline run statistics (`callme run`) | forever | Admin panel → **Pipeline runs → Retention** (super admins) |
+| Scenario run reports | forever | `SCENARIO_REPORT_RETENTION_DAYS` · Helm `retention.scenarioReportDays` |
+| Server UI-test run reports | 90 days | `UITEST_REPORT_RETENTION_DAYS` · Helm `retention.uiTestReportDays` (unset keeps the current window) |
+| UI-test results mirrored from desktops | forever | `UITEST_RESULT_RETENTION_DAYS` · Helm `retention.uiTestResultDays` |
+| Read notifications | forever | `NOTIFICATION_RETENTION_DAYS` · Helm `retention.notificationDays` |
+| Audit trail (`workspace_events`) | forever | `WORKSPACE_EVENT_RETENTION_DAYS` · Helm `retention.workspaceEventDays` — keep `0` unless your policy requires a window |
+| AI call audit | 365 days | Admin panel → **AI → Retention** |
+| AI content (chat messages, prompts and answers kept in run reports) | until deleted | Admin panel → **AI → Retention** |
+| AI assistant test cases | 90 days | `AI_RUN_RETENTION_DAYS` (backend and worker env; applies to new runs) |
+
+`0` means "keep forever" (request history: no age limit) everywhere. A shorter
+window deletes the older data for good — export what you need first.
 
 ### Queue dashboard (optional)
 
