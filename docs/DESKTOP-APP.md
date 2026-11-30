@@ -283,6 +283,11 @@ without a keychain.
 
 ## 10. Desktop modules
 
+**From desktop 2.0.16 nothing is downloaded here and no Java runtime is
+needed:** the mobile UI-test engine is part of the app, the Android helpers
+ship inside it, and the iOS driver is built on the Mac from the app's own
+sources (Xcode). The rest of this section is for desktops before 2.0.16.
+
 Two parts of the desktop are downloaded the first time a tester needs them,
 because they are large: the **mobile UI-test engine** (`callmanui.jar`, about
 140 MB — recorded Android and iOS flows, and AI Testing on devices) and the
@@ -306,8 +311,8 @@ gets an installer built with no download token at all
 (`CALLMAN_MODULES_SERVER_ONLY=1` when we build it): it takes modules only from
 your server, and before you upload one a desktop that needs it says so ("Your
 administrator hasn't put the mobile UI-test engine on the Callman server
-yet"). The engine still needs a Java runtime on the computer; the engine
-replacing it will not.
+yet"). That engine needs a Java runtime on the computer; 2.0.16 replaced it
+and needs none.
 
 ## See also
 
