@@ -35,6 +35,22 @@ run --timeout` (default 30 min) is how long it will wait.
 Start by raising concurrency; reach for more workers when a single container is
 saturated.
 
+## Eight (or N) test plans at the same time
+
+Each kind of run has its own limit; none of them is one global "2".
+
+| What runs | Where it runs | At once by default | For 8 at once |
+|---|---|---|---|
+| Scenario runs — schedules, *Run on server*, `callme scenario run`, a folder run | `worker` | Compose: `BULLMQ_WORKER_CONCURRENCY` = 50 per worker. Helm: `worker.concurrency` = 20 per pod | Nothing to change. A queued run waits for a free slot; it never fails for lack of one |
+| AI assistant tests | `ai-worker` | 4 per pod (`aiWorker.concurrency`, `AI_WORKER_CONCURRENCY`) | `aiWorker.concurrency: 8`, or 2 pods |
+| Web UI tests on the server | `ui-runner` | **2** per replica (`UITEST_WORKER_CONCURRENCY`, 1–5) — each run is its own browser | 4 replicas × 2 (Helm `uiRunner.replicaCount: 4`, Compose `--scale ui-runner=4`) or 2 × 4; budget ~2.5 GB RAM per replica at 2 |
+| Collection runs in CI (`callme run`) | the CI agent | no server limit: each job sends its own requests | 8 CI jobs |
+| Runs on a tester's computer | the desktop app | collection runners side by side (2.0.16+), each with its own parallel mode; a scenario folder in parallel mode | — |
+
+Measured on a single worker with the default concurrency: eight server runs
+of a 4-second scenario, started together, began within 11 ms of each other,
+ran side by side for 4 s and were all done 4.6 s after the first was queued.
+
 ## Load Testing Lab
 
 To measure how many scenario runs the deployment (and the systems behind it)

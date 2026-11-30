@@ -167,9 +167,13 @@ version automates.
 
 ## Day-2 operations
 
-- **Scale:** the gateway holds no state, so `docker compose up -d --scale
-  storage=2` is safe — the one exception being the *Local volume* provider,
-  where all replicas must see the same volume.
+- **Scale:** the gateway holds no state, so more than one can run — except
+  with the *Local volume* provider, where every replica must see the same
+  volume. Helm: `storage.replicaCount: N` behind its Service. Compose runs it
+  as **one** container: the `storage` service has a fixed `container_name`
+  and publishes one host port, so `--scale storage=2` fails. To run more with
+  Compose, remove `container_name` and the `ports:` mapping from the service
+  and send `/storage/*` to the replicas from your reverse proxy.
 - **Restarts and upgrades:** in-flight transfers are given `SHUTDOWN_TIMEOUT_MS`
   to finish before the process exits. A normal version update
   (`CALLMAN_VERSION=…` → `pull` → `up -d`) covers the gateway automatically,
