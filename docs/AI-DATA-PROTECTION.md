@@ -160,7 +160,7 @@ company AI gateway, Ollama's `/v1`) or Ollama itself.
 
 | Where the model is called from | How to connect it |
 |---|---|
-| The Callman server (Request AI, the assistants, AI Testing on a server source, the scenario AI node) | **AI Settings** → company key with provider **OpenAI-compatible server**, or an **AI connection** under **Managed connections** shared with groups: the server's base URL with `/v1` and the model name, a key if the server wants one. The server reaches it through `AI_PROXY_URL` / `AI_NO_PROXY` like any provider ([ENVIRONMENT.md](ENVIRONMENT.md)). |
+| The Callman server (Request AI, the assistants, AI Testing on a server source, the scenario AI node) | **AI → Company AI** with provider **OpenAI-compatible server**, or an AI connection for chosen groups under **AI → Group connections**: the server's base URL with `/v1` and the model name, a key if the server wants one. The server reaches it through `AI_PROXY_URL` / `AI_NO_PROXY` like any provider ([ENVIRONMENT.md](ENVIRONMENT.md)). |
 | The desktop app (models people run themselves, AI Testing on the computer) | Each tester's **Settings → AI → On this computer → Ollama → Address** points at the shared Ollama (`http://ollama.corp.internal:11434`), or their own. |
 
 Then, in the admin panel:
