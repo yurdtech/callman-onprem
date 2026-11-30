@@ -637,6 +637,21 @@ admin:
       termination: edge
 
 # ---------------------------------------------------------------------------
+# Data retention applied by the migrate Job on every upgrade (MongoDB TTL
+# indexes). Rendered into the shared env, so the Job, the API and the workers
+# see the same values. null = not set: the backend default applies (keep
+# forever; server UI-test reports keep their current window, 90 days on a
+# fresh install). 0 = keep forever. Every window in one table:
+# docs/ENVIRONMENT.md § Data retention.
+# ---------------------------------------------------------------------------
+retention:
+  scenarioReportDays: null          # SCENARIO_REPORT_RETENTION_DAYS — scenario run reports
+  uiTestReportDays: null            # UITEST_REPORT_RETENTION_DAYS — server UI-test run reports
+  uiTestResultDays: null            # UITEST_RESULT_RETENTION_DAYS — desktop UI-test results mirror
+  notificationDays: null            # NOTIFICATION_RETENTION_DAYS — READ notifications
+  workspaceEventDays: null          # WORKSPACE_EVENT_RETENTION_DAYS — the audit trail (keep 0 unless policy says otherwise)
+
+# ---------------------------------------------------------------------------
 # Migrations (one-shot Job per Helm revision) + pre-migration backup storage
 # ---------------------------------------------------------------------------
 migrate:

@@ -116,6 +116,23 @@ data:
   {{- end }}
   {{- end }}
   {{- end }}
+  # Data retention (TTL indexes the migrate Job applies on every upgrade). A
+  # key left null is not rendered, so the backend default applies.
+  {{- with .Values.retention }}
+  {{- $envByKey := dict
+        "scenarioReportDays" "SCENARIO_REPORT_RETENTION_DAYS"
+        "uiTestReportDays" "UITEST_REPORT_RETENTION_DAYS"
+        "uiTestResultDays" "UITEST_RESULT_RETENTION_DAYS"
+        "notificationDays" "NOTIFICATION_RETENTION_DAYS"
+        "workspaceEventDays" "WORKSPACE_EVENT_RETENTION_DAYS" }}
+  {{- $retention := . }}
+  {{- range $key, $env := $envByKey }}
+  {{- $value := get $retention $key }}
+  {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}
+  {{ $env }}: {{ $value | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
   {{- with .Values.backend.onpremCompanySlug }}
   ONPREM_COMPANY_SLUG: {{ . | quote }}
   {{- end }}

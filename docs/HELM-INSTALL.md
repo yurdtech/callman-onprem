@@ -559,6 +559,7 @@ exactly as documented in [EXTERNAL-DATABASES.md](EXTERNAL-DATABASES.md).
 | `MOCK_MAX_SESSIONS_PER_MOCK` / `MOCK_SESSION_IDLE_TTL_MINUTES` | `mock.limits.maxSessionsPerMock` / `mock.limits.sessionIdleTtlMinutes` |
 | `MOCK_MAX_DATA_OPS_PER_REQUEST` / `MOCK_DATA_QUERY_TIMEOUT_MS` | `mock.limits.maxDataOpsPerRequest` / `mock.limits.dataQueryTimeoutMs` |
 | `MOCK_MAX_IMPORT_BYTES` | `mock.limits.maxImportBytes` |
+| `SCENARIO_REPORT_RETENTION_DAYS` / `UITEST_REPORT_RETENTION_DAYS` / `UITEST_RESULT_RETENTION_DAYS` / `NOTIFICATION_RETENTION_DAYS` / `WORKSPACE_EVENT_RETENTION_DAYS` | `retention.scenarioReportDays` / `retention.uiTestReportDays` / `retention.uiTestResultDays` / `retention.notificationDays` / `retention.workspaceEventDays` (shared env, so the migrate Job applies them; `null` = backend default). Before these values a window set in `backend.extraEnv` never reached the migrate Job, which is what applies it. All windows: [ENVIRONMENT.md § Data retention](ENVIRONMENT.md#data-retention--every-window-in-one-table) |
 | `SKIP_MIGRATION_BACKUP` | `migrate.backup.enabled: false` |
 | `MONGODB_BACKUP_DIR` | fixed `/backups` on the backups PVC |
 | any other [ENVIRONMENT.md](ENVIRONMENT.md) var | `backend.extraEnv` / `worker.extraEnv` / `aiWorker.extraEnv` / `uiRunner.extraEnv` / `storage.extraEnv` / `mock.extraEnv` / `admin.extraEnv` |
