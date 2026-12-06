@@ -1,7 +1,7 @@
 # Third-party components of the desktop's AI testing
 
 This page names what the Callman desktop's **AI Testing** runs on and what it
-sends where. It describes desktop **2.0.15**.
+sends where. It describes desktop **2.0.16**.
 
 ## Callman's own agent
 

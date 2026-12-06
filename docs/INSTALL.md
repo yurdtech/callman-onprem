@@ -8,9 +8,9 @@ for downloads.
 admin panel, and (unless you bring your own) a MongoDB and Redis — all running
 as containers on one server.
 
-This guide describes Callman on-prem 1.0.7 — backend, admin panel and UI-test
-runner 1.0.7, desktop 2.0.15, CLI (`callme-cli`) 1.14.0, MCP (`callman-mcp`)
-0.16.0.
+This guide describes Callman on-prem 1.0.8 — backend, admin panel and UI-test
+runner 1.0.8, desktop 2.0.16, CLI (`callme-cli`) 1.15.1, MCP (`callman-mcp`)
+0.19.0.
 
 ---
 
@@ -121,7 +121,7 @@ chmod 600 .env        # it will hold passwords — keep it private
 Open `.env` in an editor and fill in every `<CHANGE_ME...>` value:
 
 - **`CALLMAN_VERSION`** and **`CALLMAN_ADMIN_VERSION`** — the versions we told
-  you to install (e.g. `1.0.7` and `1.0.7`).
+  you to install (e.g. `1.0.8` and `1.0.8`).
 - **`MONGO_ROOT_PASSWORD`** and **`REDIS_PASSWORD`** — strong passwords for the
   bundled databases. (Skip whichever you replaced in step 3.)
 - **`ADMIN_BOOTSTRAP_EMAIL`** / **`ADMIN_BOOTSTRAP_PASSWORD`** — the first
@@ -233,7 +233,7 @@ curl http://localhost:8080/health
 Expected: HTTP 200 and JSON like:
 
 ```json
-{"success":true,"data":{"status":"ok","version":"1.0.7","gitSha":"<sha>","edition":"onprem","queue":{...}}}
+{"success":true,"data":{"status":"ok","version":"1.0.8","gitSha":"<sha>","edition":"onprem","queue":{...}}}
 ```
 
 **d) Dependencies reachable:**
@@ -421,6 +421,22 @@ start on the new version. Confirm with `curl http://localhost:8080/version`.
 >
 > The admin panel's new AI data protection switches all start in the old
 > behavior ([AI-DATA-PROTECTION.md](AI-DATA-PROTECTION.md)).
+
+> Release **1.0.8** (`CALLMAN_VERSION=1.0.8`, `CALLMAN_ADMIN_VERSION=1.0.8`)
+> needs no new `.env` line and no new container: keep your
+> `docker-compose.yml`. The `migrate` step runs one schema migration: CI tokens
+> minted before get the new `pipeline:collections` scope (the collection bundle
+> `callme run` downloads), so existing pipelines keep working. New, all with
+> the old behavior until someone uses them:
+> - the admin panel's **Migration** page copies this server into another one;
+>   what both servers need is in [SERVER-MIGRATION.md](SERVER-MIGRATION.md);
+> - the admin panel's **Files** page and request history **Retention** card;
+> - Kafka requests can run on the server (desktop 2.0.16): the backend then
+>   needs to reach your Kafka brokers, as scenario runs already do. Limits:
+>   `KAFKA_LISTENER_MAX_*` ([ENVIRONMENT.md](ENVIRONMENT.md));
+> - `AUTH_REQUIRE_SESSION_PROOF=true`, once every desktop is on 2.0.16 or later:
+>   a resumed session must be proven with its refresh token, not only the
+>   device id.
 
 ### Rollback note
 

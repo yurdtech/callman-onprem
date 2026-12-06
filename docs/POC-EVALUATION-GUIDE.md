@@ -5,8 +5,8 @@ how to exercise it, the evidence worth keeping, and the limits we know about —
 "Partial" is written down with its caveat, not discovered later. Setup first:
 [PILOT-QUICKSTART.md](PILOT-QUICKSTART.md); network and egress: [NETWORK.md](NETWORK.md).
 
-Versions this guide describes: Callman on-prem 1.0.7 — backend, admin panel and UI-test runner
-1.0.7, desktop 2.0.15, `callme-cli` 1.14.0, `callman-mcp` 0.16.0. Older
+Versions this guide describes: Callman on-prem 1.0.8 — backend, admin panel and UI-test runner
+1.0.8, desktop 2.0.16, `callme-cli` 1.15.1, `callman-mcp` 0.19.0. Older
 builds differ where noted.
 
 ## Admin panel (users, groups, roles, tokens, workspaces)
