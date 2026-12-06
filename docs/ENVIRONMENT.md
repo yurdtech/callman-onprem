@@ -13,10 +13,10 @@ placeholders you must replace.
 
 | Variable | Required | Default | Description / how to create |
 |---|---|---|---|
-| `CALLMAN_VERSION` | ✅ | — | Image version to run (e.g. `1.0.7`). We tell you which. |
+| `CALLMAN_VERSION` | ✅ | — | Image version to run (e.g. `1.0.8`). We tell you which. |
 | `JWT_SECRET` | ✅ | — | Signs access tokens. ≥ 32 chars. `openssl rand -hex 32` |
 | `JWT_REFRESH_SECRET` | ✅ | — | Signs refresh tokens. ≥ 32 chars, **different** from the others. |
-| `CALLMAN_ADMIN_VERSION` | ✅ | — | Admin panel image version (e.g. `1.0.7`). Separate from `CALLMAN_VERSION`. |
+| `CALLMAN_ADMIN_VERSION` | ✅ | — | Admin panel image version (e.g. `1.0.8`). Separate from `CALLMAN_VERSION`. |
 | `SESSION_TOKEN_ENCRYPTION_SECRET` | ✅ | — | Encrypts stored sessions. ≥ 32 chars, **different**. |
 | `CONNECTION_ENCRYPTION_KEY` | ✅ | — | Encrypts saved DB/connection credentials. ≥ 32 chars, **different**. **Shared with the admin panel** — see below. |
 | `INTERNAL_API_SECRET` | recommended | `CONNECTION_ENCRYPTION_KEY` | The password the admin panel uses on the backend's internal API. ≥ 32 chars, **different** from the four. Without it the panel sends `CONNECTION_ENCRYPTION_KEY` there and the backend logs a warning. |
@@ -194,7 +194,7 @@ is enabled in the panel — see
 
 | Variable | Required | Default | Description / how to create |
 |---|---|---|---|
-| `CALLMAN_ADMIN_VERSION` | ✅ | — | Admin image version to run (e.g. `1.0.7`). Separate from `CALLMAN_VERSION`. |
+| `CALLMAN_ADMIN_VERSION` | ✅ | — | Admin image version to run (e.g. `1.0.8`). Separate from `CALLMAN_VERSION`. |
 | `CALLMAN_ADMIN_PORT` | optional | `5100` | Port to reach the admin UI + API on (same origin). |
 | `CALLMAN_BACKEND_API_URL` | optional* | `http://backend:<CALLMAN_PORT>` | Base URL of the Callman **backend** API, used for the actions whose code lives in the backend (connection and storage **Test**, desktop releases, the Oracle client) — see below. Defaults to the bundled backend service; set it only when the backend runs outside this compose file. |
 | `ADMIN_JWT_SECRET` | ✅ | — | Signs admin access tokens. ≥ 32 chars. `openssl rand -hex 32`. Separate from backend secrets. |
@@ -271,6 +271,9 @@ compose file, or your backend runs on another host, you MUST set it in `.env`.
 | `SCHEDULE_MONITOR_SEARCH_MAX_TARGETS` | `500` | Cap on scenarios matched by name when searching in **Scheduled runs**, so a one-letter search stays bounded. |
 | `SCHEDULE_MONITOR_MAX_SCENARIO_IDS` | `2000` | Cap on the scenario set used to authorize run totals in **Scheduled runs**. Above it the totals count only runs attached to a schedule and the view says they are partial, rather than quietly under-reporting. Raise it only if a single user can see more scenarios than this. |
 | `UI_RUNNER_SHUTDOWN_TIMEOUT_MS` | `120000` | How long in-flight browser runs may finish when the ui-runner container stops (compose `stop_grace_period` is 150 s). |
+| `KAFKA_LISTENER_MAX_PER_PROCESS` / `KAFKA_LISTENER_MAX_PER_USER` | `50` / `5` | Kafka requests run on the server: a live listener is one open streaming response held by a backend process. The most listeners one process holds for all users together, and for one user. Over either, the desktop is told to close one (`429`). |
+| `KAFKA_LISTENER_MAX_MESSAGES` | `10000` | Messages one live Kafka listener delivers before it ends on its own (reason `limit`). |
+| `AUTH_REQUIRE_SESSION_PROOF` | `false` | `true`: a desktop that resumes a session must prove it with its refresh token, not only its device id. Desktop builds older than the one that sends the proof then have to sign in again, so turn it on once every desktop is on a current build. Off: sessions whose desktop has sent the proof once are protected anyway. |
 | `REALTIME_ENABLED` | `true` | Live updates: desktops listen on `/api/realtime/stream` instead of polling every few seconds. `false` = they poll as before. Tuning knobs (`REALTIME_HEARTBEAT_MS`, `REALTIME_MAX_STREAM_MS`, `REALTIME_STREAM_MAXLEN`, `REALTIME_MAX_STREAMS_PER_USER`) are in [REALTIME.md](REALTIME.md). |
 | `METRICS_ENABLED` | `true` | Expose Prometheus `/metrics` (incl. `bullmq_jobs_waiting`) and the collectors behind `/ops/*`. Set `false` to disable. See [MONITORING.md](MONITORING.md). |
 | `OPS_TOKEN` | _(unset)_ | When set, `/ops/*` and every `/metrics` endpoint require `Authorization: Bearer <OPS_TOKEN>` (give the same token to Prometheus). `/health/*` stays open. Unset = open, as before. |
@@ -411,6 +414,8 @@ required).
 | `BACKUP_REQUIRED` | `false` | If `true`, a failed backup aborts the migration (default: warn + continue). |
 | `BACKUP_KEEP_COUNT` | `0` | Keep only the newest N pre-migration archives in `MONGODB_BACKUP_DIR` after a successful backup. `0` keeps all of them, as before; `10` is a sensible value. |
 | `BACKUP_KEEP_DAYS` | `0` | Also remove archives older than N days (never the newest one), so deleted data doesn't live on in old dumps. `0` = no age limit, as before; `30` is a sensible value. |
+| `MIGRATION_SPOOL_DIR` | _(the container's temp dir)_ | [Server migration](SERVER-MIGRATION.md), on the server being copied: where the snapshot is written before it is sent. Needs free space of about the database's size while a migration runs; removed afterwards. |
+| `MIGRATION_MAX_PAUSE_MS` | `1800000` | Server migration: the longest changes may wait while the snapshot is taken (10 s – 6 h). Past it the run fails and the server takes changes again. |
 
 ### AI calls through your proxy
 

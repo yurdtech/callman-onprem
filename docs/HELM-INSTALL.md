@@ -9,9 +9,9 @@ inside the admin panel (see [AUTH_SETUP.md](AUTH_SETUP.md)).
 Works on vanilla Kubernetes (Ingress) and OpenShift (Route, restricted-v2
 SCC) from the same chart.
 
-This guide describes Callman on-prem 1.0.7 — Helm chart 0.6.0, backend, admin
-panel and UI-test runner 1.0.7, desktop 2.0.15, CLI (`callme-cli`) 1.14.0, MCP
-(`callman-mcp`) 0.16.0.
+This guide describes Callman on-prem 1.0.8 — Helm chart 0.7.0, backend, admin
+panel and UI-test runner 1.0.8, desktop 2.0.16, CLI (`callme-cli`) 1.15.1, MCP
+(`callman-mcp`) 0.19.0.
 
 ---
 
@@ -226,6 +226,42 @@ kubectl -n $NS get deploy -l app.kubernetes.io/instance=$REL
 
 The `backups` PVC carries `helm.sh/resource-policy: keep` — it survives even
 `helm uninstall`.
+
+### Upgrading to chart 0.7.0
+
+Chart 0.7.0 is the chart of on-prem 1.0.8 (backend, worker, migrate, mock,
+storage, ai-worker and ui-runner `1.0.8` through `appVersion`,
+`admin.image.tag: "1.0.8"`). Upgrade chart and images together. It adds no
+Deployment, Service or Route, and your values file does not need to change.
+
+- **One schema migration.** The migrate Job takes its pre-migration dump and
+  gives every CI token minted before the new `pipeline:collections` scope
+  (the collection bundle `callme run` downloads), so existing pipelines keep
+  working. Personal tokens are not touched.
+- **Data retention in values (optional).** New `retention.*` values
+  (`scenarioReportDays`, `uiTestReportDays`, `uiTestResultDays`,
+  `notificationDays`, `workspaceEventDays`) reach the migrate Job, the API and
+  the workers alike. Left at `null` (the default), nothing changes. Every
+  window in one table: [ENVIRONMENT.md](ENVIRONMENT.md#data-retention--every-window-in-one-table).
+  How long request history is kept is set in the admin panel (**Retention**
+  card), not here.
+- **Moving to another server.** The admin panel's new **Migration** page
+  copies a whole server into another one. Nothing to enable; what the two
+  servers need (network, free space, `MIGRATION_SPOOL_DIR`) is in
+  [SERVER-MIGRATION.md](SERVER-MIGRATION.md).
+- **Kafka requests can run on the server.** Desktop 2.0.16's Kafka request
+  tab publishes and listens either from the user's computer or through the
+  backend. For the second, the backend pods need to reach your Kafka brokers,
+  as scenario runs already do. A live listener is a
+  streaming response like `/api/realtime/stream`; the chart's Ingress / Route
+  timeouts already allow it. Limits: `KAFKA_LISTENER_MAX_*` in
+  `backend.extraEnv` ([ENVIRONMENT.md](ENVIRONMENT.md)).
+- **New admin panel pages** — **Files** (every stored file and where it is
+  used) and **Migration** — and new AI Testing data protection switches. They
+  all start in the old behavior.
+- **`AUTH_REQUIRE_SESSION_PROOF` (optional, off).** Turn it on in
+  `backend.extraEnv` once every desktop is on 2.0.16 or later: a resumed
+  session must then be proven with its refresh token, not only the device id.
 
 ### Upgrading to chart 0.6.0
 
