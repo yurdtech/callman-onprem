@@ -182,7 +182,8 @@ running on the Docker host: **[docs/EXTERNAL-DATABASES.md](docs/EXTERNAL-DATABAS
 | [`docs/EXTERNAL-DATABASES.md`](docs/EXTERNAL-DATABASES.md) | Use your own MongoDB / Redis |
 | [`docs/BACKUP.md`](docs/BACKUP.md) | Backing up and restoring your data |
 | [`docs/SERVER-MIGRATION.md`](docs/SERVER-MIGRATION.md) | Moving Callman to another server: what both servers need for the admin panel's Migration page |
-| [`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md) | How people sign in — email + password, or your corporate LDAP / Active Directory (configured in the admin panel) |
+| [`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md) | How people sign in — email + password, your corporate LDAP / Active Directory, single sign-on (OIDC / SAML) and the emailed sign-in code (configured in the admin panel) |
+| [`docs/EMAIL.md`](docs/EMAIL.md) | Email delivery through your own mail server and which emails Callman sends |
 | [`docs/UI-RUNNER.md`](docs/UI-RUNNER.md) | Optional UI-test runner: scheduled web UI tests in a headless browser |
 | [`docs/STORAGE.md`](docs/STORAGE.md) | Where Callman keeps large files: connect your own S3 / MinIO / FileNet, and the optional storage gateway |
 | [`docs/DATABASE-CONNECTIONS.md`](docs/DATABASE-CONNECTIONS.md) | Test databases (Oracle, PostgreSQL, MySQL, SQL Server, MongoDB): what connects from where — workstations and the cluster — the ports to open, the Oracle 11g client, company CA certificates, and what each connection-test message means |
