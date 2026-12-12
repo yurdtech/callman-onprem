@@ -186,11 +186,10 @@ already open may take up to 5 minutes to notice, or restart it.
 
 ## 7. Not available yet
 
-- **SSO / OIDC** (e.g. Okta, GitLab) — a redirect-based provider is planned;
-  the settings are stored as a provider list so it can be added without
-  reworking this screen.
-- **Directory group → Callman role mapping** — all directory users currently
-  receive the standard role.
+- **Directory / SSO group → Callman role mapping** — all users currently
+  receive the standard role. The groups your identity provider sends at an
+  SSO sign-in are already stored on the user for the coming mapping.
+- **SCIM provisioning** — accounts are created at the first sign-in (JIT).
 
 ---
 
@@ -224,3 +223,90 @@ configured twice, and the panel never creates accounts from the directory.
   directory outage cannot lock everyone out. Failed sign-ins are rate-limited
   per user and IP before they reach the directory, to protect directory
   accounts from lock-outs.
+
+
+---
+
+## 9. Single sign-on (SSO): OIDC and SAML 2.0
+
+Admin panel → **Authentication** → **Single sign-on (SSO)**. Several providers
+can be live at once; each becomes a **Continue with …** button on the desktop
+sign-in screen. The sign-in itself happens in the user's normal browser (where
+the company's IdP session, Kerberos/Windows sign-in or MFA already works); the
+desktop waits and picks the session up when the browser comes back.
+
+1. Set **Public URL** — the address browsers use to reach the Callman API,
+   e.g. `https://callman.corp.internal` (the same host the desktops use). Without
+   it no SSO button is shown.
+2. **Add OIDC provider** (Keycloak, Microsoft Entra ID, AD FS 2016+, Okta,
+   Ping) or **Add SAML provider** (AD FS, Entra ID, Okta, Keycloak, Shibboleth).
+3. Register Callman at your identity provider with the values the panel shows
+   in **Give this to your identity provider**:
+
+| | OIDC | SAML |
+|---|---|---|
+| Callback | Redirect URI `<public URL>/api/auth/sso/<id>/callback` | ACS URL (HTTP-POST) `<public URL>/api/auth/sso/<id>/acs` |
+| Identity | Client ID + client secret (confidential client; PKCE S256 is always sent) | SP entity ID `<public URL>/api/auth/sso/<id>` — or import the SP metadata from **Download SP metadata** |
+| Claims / attributes | `openid email profile` scopes; `email`, `name`, optional `groups` | NameID email format; attributes `email`, `displayName` (or `firstName` + `lastName`), optional `groups` |
+| Callman needs | Issuer URL (discovery at `<issuer>/.well-known/openid-configuration`) | IdP SSO URL (HTTP-Redirect) + the IdP signing certificate (PEM) |
+
+Typical issuer URLs: Keycloak `https://<host>/realms/<realm>`, Entra ID
+`https://login.microsoftonline.com/<tenant-id>/v2.0`, AD FS
+`https://<adfs-host>/adfs`, Okta `https://<org>.okta.com/oauth2/default`.
+
+**Accounts.** The first SSO sign-in of a person either links to the Callman
+account with the same email (**Link to an existing account with the same
+email**, on by default) or creates one (**Create accounts automatically**, on
+by default; the licence's user count applies). **Allowed email domains**
+restricts who can come in through that provider. An identity provider that
+reports `email_verified: false` is refused unless you allow it.
+
+**SSO only.** You can turn email-and-password and LDAP sign-in off once an SSO
+provider is live — the desktop then shows only the SSO buttons. Keep an admin
+panel account with a local password: the panel's own sign-in does not use SSO.
+
+**Security.** OIDC: state, nonce and PKCE; the ID token's signature (JWKS),
+issuer, audience and expiry are checked. SAML: the response must be signed with
+the pasted certificate, address this SP (audience, destination), answer a
+request Callman made (InResponseTo) and be inside its validity window. Client
+secrets are encrypted with `CONNECTION_ENCRYPTION_KEY` and never shown again.
+
+**Network.** The backend must reach the IdP's discovery, token and JWKS
+endpoints (OIDC, HTTPS); browsers must reach both the IdP and the public URL.
+See [NETWORK.md](NETWORK.md).
+
+**Local test fixture** (development): `infra/sso-email` in the Callman
+workspace runs Keycloak with a ready realm (OIDC client `callman`, a SAML
+client, users alice / bob / carol) and Mailpit.
+
+---
+
+## 10. Sign-in verification (emailed code)
+
+Admin panel → **Authentication** → **Sign-in verification (email code)**. After
+a correct password (email and password, and/or LDAP) — and optionally after
+SSO — Callman emails a 6-digit code and the desktop asks for it. Off by
+default; it needs **Email delivery** set up first ([EMAIL.md](EMAIL.md)).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Require a code for email and password sign-in | off | Local Callman accounts |
+| Require a code for directory (LDAP) sign-in | off | LDAP users (their `mail` attribute must be filled) |
+| Require a code after SSO sign-in | off | Usually left off — the IdP does its own MFA |
+| Who | Everyone | Or only the listed email addresses (a pilot group) |
+| Code lifetime | 5 min | 1–30 min; the whole sign-in can take up to 15 min |
+| Wrong codes allowed | 5 | Then the user signs in again |
+| Wait before a new code | 60 s | 15–600 s; up to 5 new codes per sign-in |
+| Remember this device | 0 days | 0 = every sign-in; up to 90 days per desktop |
+
+What users see: after the password, "Check your email" with six boxes; the
+mail shows the code, the account, the device and the IP, and a "Wasn't you?"
+warning. If the mail cannot be sent the sign-in stops with a clear message —
+it never lets the person in without the code. Desktops older than the version
+that brought this feature show "A sign-in code was sent to your email. Update
+Callman desktop to enter it." and cannot sign in until they are updated.
+
+**Password reset by email.** With **Email delivery → Notifications →
+Password reset code** on and no external "Forgot password?" link set, local
+accounts can reset their password in the desktop with an emailed code. LDAP
+and SSO passwords stay in your directory.
